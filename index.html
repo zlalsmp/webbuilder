@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mini Web Builder Studio + AI</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+    body { display: flex; flex-direction: column; }
+
+    header {
+      height: 54px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .brand { font-weight: 700; font-size: 0.92rem; white-space: nowrap; }
+    .brand span { color: var(--accent); }
+
+    .device-switch {
+      display: flex;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .device-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .device-btn.active { background: var(--accent); color: #fff; }
+
+    .top-actions { display: flex; gap: 6px; }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.secondary { background: #334155; }
+    .btn.success { background: var(--success); }
+    .btn.danger { background: var(--danger); }
+
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 245px 1fr 305px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 12px;
+      gap: 14px;
+    }
+    .sidebar.right { border-right: none; border-left: 1px solid var(--border); }
+
+    .section-title {
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tool-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      text-align: center;
+    }
+    .tool-btn:hover, .tool-btn:active {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.14);
+    }
+
+    .stage {
+      background: #0b1120;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      overflow: auto;
+      min-height: 0;
+    }
+
+    .browser-frame {
+      width: 100%;
+      max-width: 960px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      transition: max-width 0.25s ease;
+      flex-shrink: 0;
+    }
+    .browser-frame.mobile {
+      max-width: 390px;
+      border: 6px solid #1e293b;
+      border-radius: 26px;
+    }
+
+    .browser-bar {
+      background: #e2e8f0;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; }
+    .dot.r { background: #ef4444; }
+    .dot.y { background: #f59e0b; }
+    .dot.g { background: #10b981; }
+    .url-bar {
+      flex: 1;
+      background: #fff;
+      color: #475569;
+      font-size: 0.72rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-left: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #previewCanvas {
+      position: relative;
+      width: 100%;
+      min-height: 640px;
+      background: #ffffff;
+      overflow: hidden;
+      touch-action: none;
+    }
+    #previewCanvas.dark { background: #0f172a; color: #f8fafc; }
+
+    .empty-tip {
+      position: absolute;
+      inset: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.9rem;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 20px;
+      pointer-events: none;
+    }
+
+    .wb-item {
+      position: absolute;
+      border: 2px dashed transparent;
+      border-radius: 6px;
+      user-select: none;
+      touch-action: none;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wb-item:active { cursor: grabbing; }
+    .wb-item.selected { border: 2px solid var(--accent); z-index: 50; }
+    .wb-item.editing { cursor: text; user-select: text; }
+
+    .wb-content {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .wb-media-shield {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: transparent;
+      cursor: grab;
+    }
+    .wb-item.play-mode .wb-media-shield { display: none; }
+
+    .wb-mini-bar {
+      display: none;
+      position: absolute;
+      top: -30px;
+      right: 0;
+      gap: 4px;
+      z-index: 60;
+    }
+    .wb-item.selected .wb-mini-bar { display: flex; }
+    .wb-mini {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 0.72rem;
+      padding: 4px 8px;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .wb-mini.move { background: #0f172a; border: 1px solid var(--accent); cursor: grab; }
+    .wb-mini.play { background: var(--success); }
+    .wb-mini.del { background: var(--danger); }
+
+    .resize-handle {
+      display: none;
+      position: absolute;
+      right: -9px;
+      bottom: -9px;
+      width: 22px;
+      height: 22px;
+      background: var(--accent);
+      border: 2px solid #fff;
+      border-radius: 50%;
+      cursor: nwse-resize;
+      z-index: 61;
+      touch-action: none;
+    }
+    .wb-item.selected .resize-handle { display: block; }
+
+    .prop-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 9px; }
+    .prop-group label { font-size: 0.75rem; color: var(--muted); }
+    .prop-group input, .prop-group select, .prop-group textarea {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 0.84rem;
+      outline: none;
+    }
+    .prop-group input[type="color"] { padding: 2px; height: 32px; cursor: pointer; }
+    .prop-group input[type="range"] { padding: 0; accent-color: var(--accent); }
+    .prop-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .swatch-row, .size-presets { display: flex; gap: 5px; margin-top: 3px; flex-wrap: wrap; }
+    .swatch { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #fff; cursor: pointer; }
+    .preset-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 3px 7px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .ai-box {
+      display: flex;
+      flex-direction: column;
+      height: 220px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel-2);
+      overflow: hidden;
+      margin-top: auto;
+    }
+    .ai-header {
+      padding: 7px 10px;
+      background: rgba(59, 130, 246, 0.16);
+      font-size: 0.78rem;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+    }
+    .ai-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.78rem;
+    }
+    .msg { padding: 6px 8px; border-radius: 8px; line-height: 1.35; max-width: 92%; }
+    .msg.ai { background: #1e293b; color: #e2e8f0; align-self: flex-start; }
+    .msg.user { background: var(--accent); color: #fff; align-self: flex-end; }
+    .ai-input-row { display: flex; border-top: 1px solid var(--border); }
+    .ai-input-row input {
+      flex: 1; background: transparent; border: none; color: var(--text);
+      padding: 8px 10px; font-size: 0.82rem; outline: none;
+    }
+    .ai-input-row button {
+      background: var(--accent); color: #fff; border: none; padding: 0 12px; cursor: pointer; font-weight: 600;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 450px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .modal h3 { margin: 0 0 10px; font-size: 1.05rem; }
+    .choice-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .choice-tabs button {
+      flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); cursor: pointer; font-weight: 600;
+    }
+    .choice-tabs button.active { background: var(--accent); border-color: var(--accent); }
+
+    .build-bar-wrap {
+      width: 100%;
+      height: 10px;
+      background: var(--panel-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 12px 0;
+      border: 1px solid var(--border);
+    }
+    .build-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+    .result-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .link-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.82rem;
+      word-break: break-all;
+    }
+
+    .mobile-nav {
+      display: none;
+      height: 54px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .mobile-nav button {
+      flex: 1; background: transparent; border: none; color: var(--muted);
+      font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .mobile-nav button.active { color: var(--accent); border-top: 2px solid var(--accent); }
+
+    @media (max-width: 860px) {
+      .brand { font-size: 0.82rem; }
+      .top-actions .btn.secondary { display: none; }
+      .workspace { display: flex; position: relative; }
+      .sidebar, .stage, .sidebar.right { display: none; width: 100%; height: 100%; border: none; }
+      .workspace[data-tab="tools"] .sidebar.left { display: flex; }
+      .workspace[data-tab="canvas"] .stage { display: flex; padding: 8px; }
+      .workspace[data-tab="props"] .sidebar.right { display: flex; }
+      .workspace[data-tab="props"] .ai-box { display: none; }
+      .workspace[data-tab="ai"] .sidebar.right { display: flex; }
+      .workspace[data-tab="ai"] #propsSection { display: none; }
+      .workspace[data-tab="ai"] .ai-box { height: 100%; margin-top: 0; }
+      .mobile-nav { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Mini Web <span>Studio</span></div>
+
+    <div class="device-switch">
+      <button class="device-btn active" id="btnPC">PC</button>
+      <button class="device-btn" id="btnMobile">Mobile</button>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn secondary" id="btnTheme">Nền: Sáng</button>
+      <button class="btn secondary" id="btnLiveLink">Tạo link web</button>
+      <button class="btn success" id="btnExport">Tải HTML</button>
+    </div>
+  </header>
+
+  <div class="workspace" id="workspace" data-tab="canvas">
+    <aside class="sidebar left">
+      <div>
+        <div class="section-title">Văn bản & Nút</div>
+        <div class="tool-grid">
+          <button class="tool-btn" data-add="heading">Tiêu đề</button>
+          <button class="tool-btn" data-add="paragraph">Đoạn văn</button>
+          <button class="tool-btn" id="openBtnModal">Nút bấm</button>
+          <button class="tool-btn" data-add="file">File (Xem/Tải)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Media (Link / Máy)</div>
+        <div class="tool-grid">
+          <button class="tool-btn" id="openImgModal">Ảnh (IMG)</button>
+          <button class="tool-btn" id="openVidModal">Video / YT</button>
+          <button class="tool-btn" data-add="audio">Âm thanh</button>
+          <button class="tool-btn" data-add="divider">Đường kẻ</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Hình khối (Shape)</div>
+        <div class="tool-grid">
+          <button class="tool-btn" data-add="square">Hình vuông</button>
+          <button class="tool-btn" data-add="circle">Hình tròn</button>
+          <button class="tool-btn" data-add="rect">Chữ nhật</button>
+          <button class="tool-btn" data-add="triangle">Tam giác</button>
+          <button class="tool-btn" data-add="star">Ngôi sao</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Nhanh</div>
+        <div class="tool-grid">
+          <button class="tool-btn" id="btnSample">Tạo web mẫu</button>
+          <button class="tool-btn" id="btnClearAll">Xóa hết</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="stage">
+      <div class="browser-frame" id="browserFrame">
+        <div class="browser-bar">
+          <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+          <div class="url-bar" id="fakeUrlBar">local-site.preview</div>
+        </div>
+        <div id="previewCanvas">
+          <div class="empty-tip">Kéo ✥ Kéo để di chuyển Video/Ảnh • Bấm ▶ Phát để test video • Chạm đúp chữ để sửa</div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="sidebar right">
+      <div id="propsSection">
+        <div class="section-title">Thuộc tính chi tiết</div>
+        <div id="propsPanel" style="font-size:0.82rem; color: var(--muted);">
+          Chọn phần tử để chỉnh cỡ chữ, màu, biến hình, gắn link hoặc tải file.
+        </div>
+      </div>
+
+      <div class="ai-box">
+        <div class="ai-header">AI nhỏ hỗ trợ làm web</div>
+        <div class="ai-messages" id="aiMessages">
+          <div class="msg ai">
+            Thử: "thêm tiêu đề ...", "thêm nút ...", "thêm video", "thêm ảnh", "đổi nền tối", "tạo mẫu".
+          </div>
+        </div>
+        <div class="ai-input-row">
+          <input id="aiInput" placeholder="Nhờ AI..." />
+          <button id="aiSend">Gửi</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <nav class="mobile-nav" id="mobileNav">
+    <button data-tab="tools">Công cụ</button>
+    <button data-tab="canvas" class="active">Màn hình</button>
+    <button data-tab="props">Thuộc tính</button>
+    <button data-tab="ai">AI nhỏ</button>
+  </nav>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalBox"></div>
+  </div>
+
+  <script>
+    // Đổi thành URL máy chủ trung gian của bạn (VD: "https://builder-api.example.com")
+    const PUBLISH_SERVER_URL = '';
+    const ANTI_SPAM_COOLDOWN_MS = 15000;
+
+    let elements = [];
+    let selectedId = null;
+    let playModeId = null;
+    let isDarkTheme = false;
+    let zCounter = 10;
+
+    let isBuilding = false;
+    let lastPublishAt = 0;
+    let activeAbortController = null;
+    let activeJobId = null;
+    let countdownTimer = null;
+
+    const workspace = document.getElementById('workspace');
+    const previewCanvas = document.getElementById('previewCanvas');
+    const propsPanel = document.getElementById('propsPanel');
+    const browserFrame = document.getElementById('browserFrame');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalBox = document.getElementById('modalBox');
+    const aiMessages = document.getElementById('aiMessages');
+    const aiInput = document.getElementById('aiInput');
+    const btnLiveLink = document.getElementById('btnLiveLink');
+
+    const uid = () => 'el_' + Math.random().toString(36).slice(2, 9);
+    const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    const escapeAttr = (s) => String(s || '').replace(/"/g, '&quot;');
+
+    function toYouTubeEmbed(url) {
+      if (!url) return '';
+      const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
+      return m ? `https://www.youtube.com/embed/${m[1]}` : '';
+    }
+
+    function createDefaultElement(type, opts = {}) {
+      const offset = (elements.length % 6) * 18;
+      const defaultTextColor = isDarkTheme ? '#f8fafc' : '#0f172a';
+      const base = {
+        id: uid(),
+        type,
+        shapeMode: 'default',
+        x: 24 + offset,
+        y: 24 + offset,
+        w: 240,
+        h: 64,
+        z: ++zCounter,
+        color: defaultTextColor,
+        bg: '#3b82f6',
+        radius: 8,
+        fontSize: 20,
+        text: opts.text || '',
+        src: opts.src || '',
+        btnBgImg: '',
+        link: opts.link || '',
+        newTab: true,
+        fileName: opts.fileName || '',
+        fileMime: opts.fileMime || ''
+      };
+
+      switch (type) {
+        case 'heading': return { ...base, w: 340, h: 68, fontSize: 32, text: opts.text || 'Tiêu đề trang web' };
+        case 'paragraph': return { ...base, w: 340, h: 96, fontSize: 16, text: opts.text || 'Chạm đúp để sửa chữ, chỉnh cỡ chữ ở cột Thuộc tính.' };
+        case 'button': return { ...base, w: 200, h: 52, fontSize: 16, color: '#ffffff', bg: '#3b82f6', text: opts.text || 'Bấm để mở link', link: opts.link || 'https://example.com' };
+        case 'file': return { ...base, w: 320, h: 64, bg: '#1e293b', color: '#f8fafc', fileName: opts.fileName || 'tai-lieu.txt', src: opts.src || 'data:text/plain;charset=utf-8,Noi%20dung%20file%20mau', fileMime: opts.fileMime || 'text/plain' };
+        case 'divider': return { ...base, w: 340, h: 12, bg: '#94a3b8', radius: 99 };
+        case 'image': return { ...base, w: 290, h: 180, src: opts.src || 'https://picsum.photos/600/360' };
+        case 'video': return { ...base, w: 320, h: 195, src: opts.src || 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4' };
+        case 'audio': return { ...base, w: 320, h: 62, src: opts.src || 'https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3' };
+        case 'square': return { ...base, w: 120, h: 120, bg: '#3b82f6' };
+        case 'circle': return { ...base, w: 120, h: 120, bg: '#10b981', radius: 999 };
+        case 'rect': return { ...base, w: 200, h: 100, bg: '#8b5cf6' };
+        case 'triangle': return { ...base, w: 120, h: 110, bg: '#f59e0b' };
+        case 'star': return { ...base, w: 110, h: 110, bg: '#eab308' };
+        default: return base;
+      }
+    }
+
+    function addElement(type, opts = {}) {
+      const item = createDefaultElement(type, opts);
+      elements.push(item);
+      selectedId = item.id;
+      playModeId = null;
+      renderCanvas();
+      renderProps();
+      if (window.innerWidth <= 860) switchMobileTab('canvas');
+    }
+
+    function clipStyleForMode(mode, radius) {
+      if (mode === 'circle') return 'border-radius:50%;';
+      if (mode === 'square') return 'border-radius:6px;';
+      if (mode === 'triangle') return 'clip-path:polygon(50% 0%, 0% 100%, 100% 100%);';
+      if (mode === 'star') return 'clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);';
+      return `border-radius:${radius || 0}px;`;
+    }
+
+    function innerHTMLFor(item, forExport = false) {
+      const mode = item.shapeMode || 'default';
+
+      if (mode === 'text') {
+        return `<div class="wb-text-node" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:${item.fontSize||20}px;color:${item.color};font-weight:600;padding:4px;">${escapeHtml(item.text || 'Text')}</div>`;
+      }
+
+      if (mode === 'button' || item.type === 'button') {
+        const bgImgStyle = item.btnBgImg ? `background-image:url('${escapeAttr(item.btnBgImg)}');background-size:cover;background-position:center;` : '';
+        const style = `width:100%;height:100%;display:flex;align-items:center;justify-content:center;background-color:${item.bg};${bgImgStyle}color:${item.color};font-weight:600;font-size:${item.fontSize||16}px;text-decoration:none;padding:6px;text-align:center;${clipStyleForMode(mode, item.radius || 8)}`;
+        if (forExport && item.link) {
+          return `<a href="${escapeAttr(item.link)}" ${item.newTab ? 'target="_blank" rel="noopener"' : ''} style="${style}">${escapeHtml(item.text || 'Nút bấm')}</a>`;
+        }
+        return `<div class="wb-text-node" style="${style}">${escapeHtml(item.text || 'Nút bấm')}</div>`;
+      }
+
+      if (item.type === 'file') {
+        const safeName = escapeHtml(item.fileName || 'file');
+        const safeSrc = escapeAttr(item.src || '');
+        const viewAction = forExport
+          ? `onclick="const w=window.open();w.document.write('<iframe src=\\'${safeSrc}\\' style=\\'width:100%;height:100%;border:none\\'></iframe>')"`
+          : `onclick="window.open('${safeSrc}','_blank')"`;
+        return `
+          <div style="width:100%;height:100%;background:${item.bg||'#1e293b'};color:${item.color||'#fff'};border-radius:${item.radius||8}px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:${item.fontSize||13}px;">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📄 ${safeName}</span>
+            <span style="display:flex;gap:6px;flex-shrink:0;">
+              <button type="button" ${viewAction} style="background:#3b82f6;color:#fff;border:none;border-radius:5px;padding:4px 8px;cursor:pointer;">Xem</button>
+              <a href="${safeSrc}" download="${safeName}" style="background:#10b981;color:#fff;text-decoration:none;border-radius:5px;padding:4px 8px;">Tải</a>
+            </span>
+          </div>`;
+      }
+
+      if (item.type === 'image') {
+        return `<img src="${escapeAttr(item.src)}" draggable="false" style="width:100%;height:100%;object-fit:cover;pointer-events:none;${clipStyleForMode(mode, item.radius||8)}" />`;
+      }
+
+      if (item.type === 'video') {
+        const yt = toYouTubeEmbed(item.src);
+        const media = yt
+          ? `<iframe src="${yt}" style="width:100%;height:100%;border:none;border-radius:${item.radius||8}px;" allowfullscreen></iframe>`
+          : `<video src="${escapeAttr(item.src)}" controls style="width:100%;height:100%;object-fit:cover;border-radius:${item.radius||8}px;background:#000;"></video>`;
+        return forExport ? media : `${media}<div class="wb-media-shield" title="Kéo để di chuyển video"></div>`;
+      }
+
+      if (item.type === 'audio') {
+        const media = `<audio src="${escapeAttr(item.src)}" controls style="width:100%;"></audio>`;
+        return forExport ? media : `${media}<div class="wb-media-shield" title="Kéo để di chuyển âm thanh"></div>`;
+      }
+
+      if (item.type === 'divider') {
+        return `<div style="width:100%;height:4px;background:${item.bg};border-radius:99px;"></div>`;
+      }
+
+      if (item.type === 'heading' || item.type === 'paragraph') {
+        const weight = item.type === 'heading' ? 700 : 400;
+        return `<div class="wb-text-node" style="width:100%;height:100%;display:flex;align-items:center;justify-content:flex-start;font-weight:${weight};font-size:${item.fontSize||20}px;color:${item.color};line-height:1.35;padding:4px;word-break:break-word;">${escapeHtml(item.text)}</div>`;
+      }
+
+      const finalMode = mode === 'default' ? item.type : mode;
+      return `<div style="width:100%;height:100%;background:${item.bg};${clipStyleForMode(finalMode, item.radius||8)}"></div>`;
+    }
+
+    function startDrag(item, node, e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const sx = e.clientX, sy = e.clientY, ox = item.x, oy = item.y;
+      const onMove = (ev) => {
+        item.x = Math.max(0, Math.round(ox + ev.clientX - sx));
+        item.y = Math.max(0, Math.round(oy + ev.clientY - sy));
+        node.style.left = item.x + 'px';
+        node.style.top = item.y + 'px';
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        renderProps();
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    }
+
+    function renderCanvas() {
+      previewCanvas.classList.toggle('dark', isDarkTheme);
+      if (!elements.length) {
+        previewCanvas.innerHTML = `<div class="empty-tip">Kéo ✥ Kéo để di chuyển Video/Ảnh • Bấm ▶ Phát để test video • Chạm đúp chữ để sửa</div>`;
+        return;
+      }
+
+      previewCanvas.innerHTML = elements.map(item => {
+        const isSel = item.id === selectedId;
+        const isPlay = item.id === playModeId;
+        const hasMedia = item.type === 'video' || item.type === 'audio';
+        return `
+          <div class="wb-item ${isSel ? 'selected' : ''} ${isPlay ? 'play-mode' : ''}" data-id="${item.id}"
+               style="left:${item.x}px;top:${item.y}px;width:${item.w}px;height:${item.h}px;z-index:${item.z||10};">
+            <div class="wb-mini-bar">
+              <button class="wb-mini move" data-act="move" data-id="${item.id}">✥ Kéo</button>
+              ${hasMedia ? `<button class="wb-mini play" data-act="play" data-id="${item.id}">${isPlay ? '■ Khóa kéo' : '▶ Phát'}</button>` : ''}
+              <button class="wb-mini" data-act="front" data-id="${item.id}">↑</button>
+              <button class="wb-mini del" data-act="del" data-id="${item.id}">×</button>
+            </div>
+            <div class="wb-content">${innerHTMLFor(item, false)}</div>
+            <div class="resize-handle" data-resize="${item.id}"></div>
+          </div>
+        `;
+      }).join('');
+
+      previewCanvas.querySelectorAll('.wb-item').forEach(node => {
+        const id = node.dataset.id;
+        const item = elements.find(e => e.id === id);
+
+        node.querySelectorAll('.wb-mini').forEach(btn => {
+          btn.addEventListener('pointerdown', e => {
+            if (btn.dataset.act === 'move') { playModeId = null; startDrag(item, node, e); }
+            else e.stopPropagation();
+          });
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const act = btn.dataset.act;
+            if (act === 'del') { elements = elements.filter(x => x.id !== id); if (selectedId === id) selectedId = null; renderCanvas(); renderProps(); }
+            if (act === 'front') { item.z = ++zCounter; renderCanvas(); }
+            if (act === 'play') { playModeId = (playModeId === id) ? null : id; renderCanvas(); }
+          });
+        });
+
+        const textNode = node.querySelector('.wb-text-node');
+        if (textNode) {
+          node.addEventListener('dblclick', (e) => {
+            e.stopPropagation();
+            node.classList.add('editing');
+            textNode.contentEditable = 'true';
+            textNode.focus();
+            textNode.addEventListener('blur', () => {
+              item.text = textNode.innerText;
+              textNode.contentEditable = 'false';
+              node.classList.remove('editing');
+              renderProps();
+            }, { once: true });
+          });
+        }
+
+        node.addEventListener('pointerdown', (e) => {
+          if (e.target.dataset.resize || node.classList.contains('editing')) return;
+          if (selectedId !== id) { selectedId = id; playModeId = null; renderCanvas(); renderProps(); return; }
+          if (playModeId === id) return;
+          startDrag(item, node, e);
+        });
+
+        const handle = node.querySelector('.resize-handle');
+        handle.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          const sx = e.clientX, sy = e.clientY, ow = item.w, oh = item.h;
+          const onMove = (ev) => {
+            item.w = Math.max(60, Math.round(ow + ev.clientX - sx));
+            item.h = Math.max(40, Math.round(oh + ev.clientY - sy));
+            node.style.width = item.w + 'px'; node.style.height = item.h + 'px';
+          };
+          const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); renderProps(); };
+          window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+        });
+      });
+    }
+
+    previewCanvas.addEventListener('pointerdown', (e) => {
+      if (e.target === previewCanvas) { selectedId = null; playModeId = null; renderCanvas(); renderProps(); }
+    });
+
+    function renderProps() {
+      const item = elements.find(e => e.id === selectedId);
+      if (!item) { propsPanel.innerHTML = 'Chọn phần tử để chỉnh cỡ chữ, màu, biến hình hoặc link.'; return; }
+
+      const fs = item.fontSize || 20;
+      let html = `
+        <div style="margin-bottom:8px;color:#fff;font-weight:700;">Đang chọn: ${item.type.toUpperCase()}</div>
+        <div class="prop-group">
+          <label>Biến hình / Kiểu hiển thị</label>
+          <select id="p_mode">
+            ${['default','square','circle','triangle','star','button','text'].map(m =>
+              `<option value="${m}" ${item.shapeMode===m?'selected':''}>${m}</option>`
+            ).join('')}
+          </select>
+        </div>
+        <div class="prop-group">
+          <label>Nội dung chữ</label>
+          <textarea id="p_text" rows="2">${escapeHtml(item.text)}</textarea>
+        </div>
+        <div class="prop-group">
+          <label>Cỡ chữ: <strong id="p_fs_val">${fs}px</strong></label>
+          <div class="prop-row">
+            <input id="p_fs_range" type="range" min="10" max="96" value="${fs}" />
+            <input id="p_fs" type="number" min="8" max="200" value="${fs}" />
+          </div>
+          <div class="size-presets">
+            ${[14,18,24,32,44,60].map(sz => `<button type="button" class="preset-btn" data-sz="${sz}">${sz}px</button>`).join('')}
+          </div>
+        </div>
+        <div class="prop-group">
+          <label>Màu chữ</label>
+          <input id="p_color" type="color" value="${item.color || '#ffffff'}" />
+          <div class="swatch-row">
+            <span class="swatch" style="background:#ffffff" data-c="#ffffff"></span>
+            <span class="swatch" style="background:#0f172a" data-c="#0f172a"></span>
+            <span class="swatch" style="background:#facc15" data-c="#facc15"></span>
+            <span class="swatch" style="background:#38bdf8" data-c="#38bdf8"></span>
+          </div>
+        </div>
+        <div class="prop-group">
+          <label>Màu nền / Màu hình</label>
+          <input id="p_bg" type="color" value="${item.bg || '#3b82f6'}" />
+        </div>
+        <div class="prop-group">
+          <label>Link chuyển hướng (cho nút bấm)</label>
+          <input id="p_link" placeholder="https://..." value="${escapeAttr(item.link || '')}" />
+        </div>
+        <div class="prop-group">
+          <label>Ảnh nền cho nút bấm (URL hoặc File)</label>
+          <input id="p_btnImg" placeholder="https://..." value="${escapeAttr(item.btnBgImg || '')}" />
+          <input id="p_btnImgFile" type="file" accept="image/*" />
+        </div>
+      `;
+
+      if (['image','video','audio','file'].includes(item.type)) {
+        html += `<div class="prop-group"><label>Đổi file từ máy</label><input id="p_file" type="file" accept="${item.type==='file'?'*/*':item.type+'/*'}" /></div>`;
+      }
+
+      html += `
+        <div class="prop-row">
+          <div class="prop-group"><label>Rộng</label><input id="p_w" type="number" value="${item.w}" /></div>
+          <div class="prop-group"><label>Cao</label><input id="p_h" type="number" value="${item.h}" /></div>
+        </div>
+        <button class="btn danger" style="width:100%" id="p_del">Xóa phần tử</button>
+      `;
+      propsPanel.innerHTML = html;
+
+      const bind = (id, key, num = false) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', () => { item[key] = num ? (parseFloat(el.value)||0) : el.value; renderCanvas(); });
+      };
+      bind('p_mode', 'shapeMode');
+      bind('p_text', 'text');
+      bind('p_color', 'color');
+      bind('p_bg', 'bg');
+      bind('p_link', 'link');
+      bind('p_btnImg', 'btnBgImg');
+      bind('p_w', 'w', true);
+      bind('p_h', 'h', true);
+
+      const syncFontSize = (val) => {
+        const v = Math.max(8, Math.min(200, parseInt(val, 10) || 16));
+        item.fontSize = v;
+        document.getElementById('p_fs').value = v;
+        document.getElementById('p_fs_range').value = Math.min(96, v);
+        document.getElementById('p_fs_val').textContent = v + 'px';
+        renderCanvas();
+      };
+      document.getElementById('p_fs').addEventListener('input', e => syncFontSize(e.target.value));
+      document.getElementById('p_fs_range').addEventListener('input', e => syncFontSize(e.target.value));
+      propsPanel.querySelectorAll('.preset-btn').forEach(b => b.addEventListener('click', () => syncFontSize(b.dataset.sz)));
+      propsPanel.querySelectorAll('.swatch').forEach(sw => sw.addEventListener('click', () => { item.color = sw.dataset.c; renderCanvas(); renderProps(); }));
+
+      const readFileTo = (inputId, cb) => {
+        const inp = document.getElementById(inputId);
+        if (!inp) return;
+        inp.addEventListener('change', e => {
+          const f = e.target.files[0]; if (!f) return;
+          const r = new FileReader();
+          r.onload = () => { cb(f, r.result); renderCanvas(); renderProps(); };
+          r.readAsDataURL(f);
+        });
+      };
+      readFileTo('p_btnImgFile', (_, data) => { item.btnBgImg = data; });
+      readFileTo('p_file', (f, data) => { item.src = data; item.fileName = f.name; item.fileMime = f.type; });
+
+      document.getElementById('p_del').addEventListener('click', () => {
+        elements = elements.filter(x => x.id !== item.id); selectedId = null; renderCanvas(); renderProps();
+      });
+    }
+
+    function openMediaModal(kind) {
+      const isBtn = kind === 'button';
+      const title = kind === 'video' ? 'Thêm Video (Link YouTube hoặc File)' : kind === 'image' ? 'Thêm Ảnh (Link hoặc File)' : 'Tạo Nút bấm';
+      modalBox.innerHTML = `
+        <h3>${title}</h3>
+        <div class="choice-tabs">
+          <button class="active" id="tabLink">Dùng Link / Cài đặt</button>
+          ${!isBtn ? '<button id="tabFile">Chọn File từ máy</button>' : ''}
+        </div>
+        <div id="modalBody">
+          ${isBtn ? `
+            <div class="prop-group"><label>Chữ trên nút</label><input id="m_text" value="Xem ngay" /></div>
+            <div class="prop-group"><label>Link khi bấm vào nút</label><input id="m_link" placeholder="https://..." /></div>
+            <div class="prop-row">
+              <div class="prop-group"><label>Màu nền nút</label><input id="m_bg" type="color" value="#3b82f6" /></div>
+              <div class="prop-group"><label>Màu chữ</label><input id="m_color" type="color" value="#ffffff" /></div>
+            </div>
+            <div class="prop-group"><label>Ảnh nền nút (tùy chọn)</label><input id="m_bgImg" placeholder="https://..." /></div>
+          ` : `
+            <div class="prop-group">
+              <label>${kind === 'video' ? 'Dán link YouTube hoặc MP4' : 'Dán link ảnh'}</label>
+              <input id="m_src" placeholder="${kind === 'video' ? 'https://youtube.com/watch?v=...' : 'https://...'}" />
+            </div>
+          `}
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;">
+          <button class="btn secondary" style="flex:1" id="m_cancel">Hủy</button>
+          <button class="btn success" style="flex:1" id="m_ok">Thêm vào web</button>
+        </div>
+      `;
+      modalBackdrop.classList.add('open');
+
+      let pickedFile = null;
+      const tabLink = document.getElementById('tabLink');
+      const tabFile = document.getElementById('tabFile');
+      const modalBody = document.getElementById('modalBody');
+
+      if (tabFile) {
+        tabFile.addEventListener('click', () => {
+          tabFile.classList.add('active'); tabLink.classList.remove('active');
+          modalBody.innerHTML = `<div class="prop-group"><label>Chọn ${kind} từ máy</label><input id="m_file" type="file" accept="${kind}/*" /></div>`;
+          document.getElementById('m_file').addEventListener('change', e => {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = () => { pickedFile = { src: r.result, fileName: f.name, fileMime: f.type }; };
+            r.readAsDataURL(f);
+          });
+        });
+      }
+
+      document.getElementById('m_cancel').onclick = () => modalBackdrop.classList.remove('open');
+      document.getElementById('m_ok').onclick = () => {
+        if (isBtn) {
+          const item = createDefaultElement('button', {
+            text: document.getElementById('m_text').value,
+            link: document.getElementById('m_link').value
+          });
+          item.bg = document.getElementById('m_bg').value;
+          item.color = document.getElementById('m_color').value;
+          item.btnBgImg = document.getElementById('m_bgImg').value;
+          elements.push(item); selectedId = item.id; renderCanvas(); renderProps();
+        } else if (pickedFile) {
+          addElement(kind, pickedFile);
+        } else {
+          const src = document.getElementById('m_src')?.value?.trim();
+          addElement(kind, src ? { src } : {});
+        }
+        modalBackdrop.classList.remove('open');
+      };
+    }
+
+    function generateStandaloneHTML() {
+      const bg = isDarkTheme ? '#0f172a' : '#ffffff';
+      const fg = isDarkTheme ? '#f8fafc' : '#0f172a';
+      const maxH = elements.reduce((m, e) => Math.max(m, e.y + e.h + 40), 640);
+      const bodyHtml = elements.map(item => `
+        <div style="position:absolute;left:${item.x}px;top:${item.y}px;width:${item.w}px;height:${item.h}px;z-index:${item.z||1};">
+          ${innerHTMLFor(item, true)}
+        </div>
+      `).join('\n');
+
+      return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Web</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: ${bg}; color: ${fg}; }
+    .canvas { position: relative; width: 100%; max-width: 960px; min-height: ${maxH}px; margin: 0 auto; }
+  </style>
+</head>
+<body><div class="canvas">${bodyHtml}</div></body>
+</html>`;
+    }
+
+    function downloadHTMLFile(htmlContent) {
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function estimateBuildSeconds(byteSize, itemCount) {
+      const kb = byteSize / 1024;
+      return Math.max(3, Math.min(90, Math.round(3 + itemCount * 0.4 + kb * 0.03)));
+    }
+
+    async function cancelServerJob(jobId) {
+      if (!PUBLISH_SERVER_URL || !jobId) return;
+      try {
+        await fetch(`${PUBLISH_SERVER_URL.replace(/\/+$/, '')}/api/publish/cancel`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ jobId })
+        });
+      } catch (_) {}
+    }
+
+    function showBuildingModal(htmlContent, estimatedSec, byteSize) {
+      modalBackdrop.classList.add('open');
+      let remaining = estimatedSec;
+
+      modalBox.innerHTML = `
+        <h3>Đang tạo web trên máy chủ...</h3>
+        <div style="font-size:0.84rem;color:var(--muted);">
+          Dữ liệu: <strong>${(byteSize / 1024).toFixed(1)} KB</strong> • ${elements.length} phần tử
+        </div>
+        <div class="build-bar-wrap"><div class="build-bar" id="buildBar"></div></div>
+        <div id="buildEta" style="font-size:0.9rem;font-weight:600;">Thời gian dự tính còn: ~${remaining} giây</div>
+        <div style="display:flex;gap:8px;margin-top:14px;">
+          <button class="btn danger" style="width:100%" id="cancelBuildBtn">Hủy tạo web</button>
+        </div>
+      `;
+
+      const startTs = Date.now();
+      clearInterval(countdownTimer);
+      countdownTimer = setInterval(() => {
+        if (!isBuilding) return;
+        const elapsed = (Date.now() - startTs) / 1000;
+        remaining = Math.max(1, Math.ceil(estimatedSec - elapsed));
+        const pct = Math.min(95, Math.round((elapsed / estimatedSec) * 90));
+        const bar = document.getElementById('buildBar');
+        const eta = document.getElementById('buildEta');
+        if (bar) bar.style.width = pct + '%';
+        if (eta) eta.textContent = `Thời gian dự tính còn: ~${remaining} giây`;
+      }, 400);
+
+      document.getElementById('cancelBuildBtn').onclick = async () => {
+        const jobId = activeJobId;
+        isBuilding = false;
+        clearInterval(countdownTimer);
+        if (activeAbortController) activeAbortController.abort();
+        await cancelServerJob(jobId);
+        activeJobId = null;
+        activeAbortController = null;
+        btnLiveLink.disabled = false;
+        modalBackdrop.classList.remove('open');
+        pushAiMsg('Đã hủy thao tác tạo web và báo hủy tới máy chủ.');
+      };
+    }
+
+    function showResultModal(htmlContent, siteUrl, noteText = '') {
+      clearInterval(countdownTimer);
+      modalBox.innerHTML = `
+        <h3>Tạo web hoàn tất!</h3>
+        ${noteText ? `<div style="font-size:0.78rem;color:#fbbf24;margin-bottom:8px;">${escapeHtml(noteText)}</div>` : ''}
+        <div class="result-stack">
+          <button class="btn success" id="modalDownloadBtn">1. Tải file HTML (index.html)</button>
+          <div class="link-box">
+            <div style="font-size:0.75rem;color:var(--muted);margin-bottom:4px;">2. Link trang web do server tạo:</div>
+            <a id="generatedSiteLink" href="${escapeAttr(siteUrl)}" target="_blank" rel="noopener" style="color:#60a5fa;font-weight:600;">${escapeHtml(siteUrl)}</a>
+          </div>
+          <button class="btn secondary" id="modalCloseBtn">Đóng</button>
+        </div>
+      `;
+      document.getElementById('modalDownloadBtn').onclick = () => downloadHTMLFile(htmlContent);
+      document.getElementById('modalCloseBtn').onclick = () => modalBackdrop.classList.remove('open');
+    }
+
+    btnLiveLink.addEventListener('click', async () => {
+      if (isBuilding) return;
+
+      const now = Date.now();
+      const diff = now - lastPublishAt;
+      if (lastPublishAt && diff < ANTI_SPAM_COOLDOWN_MS) {
+        const waitSec = Math.ceil((ANTI_SPAM_COOLDOWN_MS - diff) / 1000);
+        alert(`Chống spam: vui lòng đợi ${waitSec} giây nữa rồi tạo web tiếp.`);
+        return;
+      }
+
+      const htmlContent = generateStandaloneHTML();
+      const byteSize = new TextEncoder().encode(htmlContent).length;
+      const estimatedSec = estimateBuildSeconds(byteSize, elements.length);
+
+      isBuilding = true;
+      lastPublishAt = now;
+      btnLiveLink.disabled = true;
+      activeJobId = 'job_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      activeAbortController = new AbortController();
+
+      showBuildingModal(htmlContent, estimatedSec, byteSize);
+
+      try {
+        if (!PUBLISH_SERVER_URL) {
+          // Chế độ mô phỏng khi chưa cấu hình PUBLISH_SERVER_URL
+          await new Promise((resolve, reject) => {
+            const t = setTimeout(resolve, Math.min(4000, estimatedSec * 250));
+            activeAbortController.signal.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('Aborted', 'AbortError')); });
+          });
+          const mockUrl = `https://your-server.example.com/sites/${activeJobId}/`;
+          document.getElementById('fakeUrlBar').textContent = mockUrl;
+          isBuilding = false;
+          btnLiveLink.disabled = false;
+          showResultModal(htmlContent, mockUrl, 'Chưa cấu hình PUBLISH_SERVER_URL — đang hiển thị link mẫu.');
+          return;
+        }
+
+        const res = await fetch(`${PUBLISH_SERVER_URL.replace(/\/+$/, '')}/api/publish`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: activeAbortController.signal,
+          body: JSON.stringify({
+            jobId: activeJobId,
+            slug: 'mini-web',
+            html: htmlContent
+          })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.url) {
+          throw new Error(data.error || `Máy chủ lỗi (${res.status})`);
+        }
+
+        document.getElementById('fakeUrlBar').textContent = data.url;
+        isBuilding = false;
+        btnLiveLink.disabled = false;
+        showResultModal(htmlContent, data.url);
+      } catch (err) {
+        isBuilding = false;
+        btnLiveLink.disabled = false;
+        clearInterval(countdownTimer);
+        if (err.name === 'AbortError') return;
+        modalBox.innerHTML = `
+          <h3>Lỗi tạo web</h3>
+          <div style="font-size:0.85rem;color:#fca5a5;margin-bottom:12px;">${escapeHtml(err.message)}</div>
+          <button class="btn secondary" style="width:100%" id="errCloseBtn">Đóng</button>
+        `;
+        document.getElementById('errCloseBtn').onclick = () => modalBackdrop.classList.remove('open');
+      } finally {
+        activeJobId = null;
+        activeAbortController = null;
+      }
+    });
+
+    document.getElementById('openVidModal').onclick = () => openMediaModal('video');
+    document.getElementById('openImgModal').onclick = () => openMediaModal('image');
+    document.getElementById('openBtnModal').onclick = () => openMediaModal('button');
+
+    document.querySelectorAll('[data-add]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.add === 'file') {
+          const inp = document.createElement('input'); inp.type = 'file';
+          inp.onchange = e => {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = () => addElement('file', { src: r.result, fileName: f.name, fileMime: f.type });
+            r.readAsDataURL(f);
+          };
+          inp.click();
+        } else addElement(btn.dataset.add);
+      });
+    });
+
+    document.getElementById('btnExport').onclick = () => downloadHTMLFile(generateStandaloneHTML());
+
+    document.getElementById('btnTheme').onclick = (e) => {
+      isDarkTheme = !isDarkTheme; e.target.textContent = isDarkTheme ? 'Nền: Tối' : 'Nền: Sáng'; renderCanvas();
+    };
+    document.getElementById('btnPC').onclick = () => { browserFrame.classList.remove('mobile'); btnPC.classList.add('active'); btnMobile.classList.remove('active'); };
+    document.getElementById('btnMobile').onclick = () => { browserFrame.classList.add('mobile'); btnMobile.classList.add('active'); btnPC.classList.remove('active'); };
+    document.getElementById('btnClearAll').onclick = () => { elements = []; selectedId = null; playModeId = null; renderCanvas(); renderProps(); };
+    document.getElementById('btnSample').onclick = () => {
+      elements = [
+        createDefaultElement('heading', { text: 'Web của tôi' }),
+        { ...createDefaultElement('button', { text: 'Mở YouTube', link: 'https://youtube.com' }), x: 24, y: 105 },
+        { ...createDefaultElement('video', { src: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' }), x: 24, y: 175 }
+      ];
+      selectedId = elements[0].id; renderCanvas(); renderProps();
+    };
+
+    function switchMobileTab(tab) {
+      workspace.dataset.tab = tab;
+      document.querySelectorAll('#mobileNav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    }
+    document.querySelectorAll('#mobileNav button').forEach(b => b.addEventListener('click', () => switchMobileTab(b.dataset.tab)));
+
+    function pushAiMsg(t, who='ai') {
+      const d = document.createElement('div'); d.className = `msg ${who}`; d.textContent = t;
+      aiMessages.appendChild(d); aiMessages.scrollTop = aiMessages.scrollHeight;
+    }
+    function runAI(raw) {
+      const cmd = raw.trim(); if (!cmd) return; pushAiMsg(cmd, 'user');
+      const l = cmd.toLowerCase();
+      if (l.includes('nền tối')) { isDarkTheme = true; renderCanvas(); return pushAiMsg('Đã đổi nền tối.'); }
+      if (l.includes('nền sáng')) { isDarkTheme = false; renderCanvas(); return pushAiMsg('Đã đổi nền sáng.'); }
+      if (l.includes('xóa hết')) { elements = []; selectedId = null; renderCanvas(); renderProps(); return pushAiMsg('Đã xóa hết.'); }
+      if (l.includes('video')) { openMediaModal('video'); return pushAiMsg('Mở hộp thoại video.'); }
+      if (l.includes('ảnh')) { openMediaModal('image'); return pushAiMsg('Mở hộp thoại ảnh.'); }
+      if (l.includes('nút')) { openMediaModal('button'); return pushAiMsg('Mở hộp thoại nút bấm.'); }
+      if (l.includes('tiêu đề')) { addElement('heading', { text: cmd.replace(/.*tiêu đề/i,'').trim() || 'Tiêu đề' }); return pushAiMsg('Đã thêm tiêu đề.'); }
+      if (l.includes('tròn')) { addElement('circle'); return pushAiMsg('Đã thêm hình tròn.'); }
+      pushAiMsg('Thử: "thêm video", "thêm ảnh", "thêm nút", "đổi nền tối", "xóa hết".');
+    }
+    document.getElementById('aiSend').onclick = () => { runAI(aiInput.value); aiInput.value = ''; };
+    aiInput.addEventListener('keydown', e => { if (e.key === 'Enter') { runAI(aiInput.value); aiInput.value = ''; } });
+  </script>
+</body>
+</html>
